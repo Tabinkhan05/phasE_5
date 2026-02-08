@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-domain-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: task-domain
+  template:
+    metadata:
+      labels:
+        app: task-domain
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: "task-domain"
+        dapr.io/app-port: "3000"
+        dapr.io/components-path: "/components"
+    spec:
+      containers:
+      - name: task-domain
+        image: task-domain:latest
+        ports:
+        - containerPort: 3000
+        env:
+        - name: DAPR_HTTP_PORT
+          value: "3500"
+        - name: DAPR_GRPC_PORT
+          value: "50001"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: task-domain-service
+spec:
+  selector:
+    app: task-domain
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+  type: LoadBalancer

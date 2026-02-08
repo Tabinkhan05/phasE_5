@@ -1,0 +1,395 @@
+# API Contract: Todo Chatbot Platform
+
+## 1. Task Management API
+
+### 1.1 Create Task
+**Endpoint**: `POST /api/tasks`
+**Description**: Creates a new task based on user input
+
+**Request Body**:
+```json
+{
+  "userId": "string",
+  "description": "string",
+  "dueDate": "timestamp (optional)",
+  "priority": "enum (low|medium|high, optional)",
+  "tags": "array of strings (optional)",
+  "recurrenceRule": {
+    "type": "enum (daily|weekly|monthly|yearly, optional)",
+    "interval": "integer (optional)",
+    "endDate": "timestamp (optional)"
+  }
+}
+```
+
+**Response**:
+- Status: 201 Created
+- Body:
+```json
+{
+  "id": "string",
+  "userId": "string",
+  "description": "string",
+  "status": "enum (pending|in-progress|completed|cancelled)",
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp",
+  "dueDate": "timestamp (optional)",
+  "priority": "enum (low|medium|high)",
+  "tags": "array of strings",
+  "recurrenceRule": {
+    "type": "enum (daily|weekly|monthly|yearly)",
+    "interval": "integer",
+    "endDate": "timestamp (optional)"
+  },
+  "completedAt": "timestamp (optional)"
+}
+```
+
+### 1.2 Get Task
+**Endpoint**: `GET /api/tasks/{taskId}`
+**Description**: Retrieves a specific task by ID
+
+**Response**:
+- Status: 200 OK
+- Body: Same as create task response
+
+### 1.3 Update Task
+**Endpoint**: `PUT /api/tasks/{taskId}`
+**Description**: Updates an existing task
+
+**Request Body**:
+```json
+{
+  "description": "string (optional)",
+  "dueDate": "timestamp (optional)",
+  "priority": "enum (low|medium|high, optional)",
+  "tags": "array of strings (optional)",
+  "status": "enum (pending|in-progress|completed|cancelled, optional)"
+}
+```
+
+**Response**:
+- Status: 200 OK
+- Body: Updated task object
+
+### 1.4 Delete Task
+**Endpoint**: `DELETE /api/tasks/{taskId}`
+**Description**: Deletes a task by ID
+
+**Response**:
+- Status: 204 No Content
+
+### 1.5 List Tasks
+**Endpoint**: `GET /api/tasks`
+**Description**: Lists tasks for a user with optional filtering
+
+**Query Parameters**:
+- `userId` (required): User ID to filter tasks
+- `status` (optional): Filter by status (pending, in-progress, completed, cancelled)
+- `priority` (optional): Filter by priority (low, medium, high)
+- `tag` (optional): Filter by tag
+- `dueBefore` (optional): Filter tasks due before this date
+- `dueAfter` (optional): Filter tasks due after this date
+- `sort` (optional): Sort by (dueDate, priority, createdAt) - default: dueDate
+- `order` (optional): Sort order (asc, desc) - default: asc
+- `page` (optional): Page number for pagination - default: 1
+- `limit` (optional): Number of items per page - default: 20
+
+**Response**:
+- Status: 200 OK
+- Body:
+```json
+{
+  "tasks": [
+    {
+      "id": "string",
+      "userId": "string",
+      "description": "string",
+      "status": "enum (pending|in-progress|completed|cancelled)",
+      "createdAt": "timestamp",
+      "updatedAt": "timestamp",
+      "dueDate": "timestamp (optional)",
+      "priority": "enum (low|medium|high)",
+      "tags": "array of strings",
+      "recurrenceRule": {
+        "type": "enum (daily|weekly|monthly|yearly)",
+        "interval": "integer",
+        "endDate": "timestamp (optional)"
+      },
+      "completedAt": "timestamp (optional)"
+    }
+  ],
+  "pagination": {
+    "page": "integer",
+    "limit": "integer",
+    "total": "integer",
+    "pages": "integer"
+  }
+}
+```
+
+## 2. Chat API
+
+### 2.1 Process Chat Command
+**Endpoint**: `POST /api/chat/process`
+**Description**: Processes a natural language command from the user
+
+**Request Body**:
+```json
+{
+  "userId": "string",
+  "message": "string",
+  "clientId": "string (optional)"
+}
+```
+
+**Response**:
+- Status: 200 OK
+- Body:
+```json
+{
+  "response": "string",
+  "actions": [
+    {
+      "type": "enum (create-task|update-task|complete-task|delete-task|list-tasks|set-reminder)",
+      "taskId": "string (optional)",
+      "taskData": "object (optional)"
+    }
+  ]
+}
+```
+
+## 3. Reminder API
+
+### 3.1 Schedule Reminder
+**Endpoint**: `POST /api/reminders`
+**Description**: Schedules a reminder for a task
+
+**Request Body**:
+```json
+{
+  "taskId": "string",
+  "userId": "string",
+  "scheduledTime": "timestamp",
+  "deliveryMethod": "enum (email|push|sms)"
+}
+```
+
+**Response**:
+- Status: 201 Created
+- Body:
+```json
+{
+  "id": "string",
+  "taskId": "string",
+  "userId": "string",
+  "scheduledTime": "timestamp",
+  "deliveryMethod": "enum (email|push|sms)",
+  "status": "enum (scheduled|delivered|failed)",
+  "createdAt": "timestamp",
+  "deliveredAt": "timestamp (optional)"
+}
+```
+
+### 3.2 Get Reminder
+**Endpoint**: `GET /api/reminders/{reminderId}`
+**Description**: Retrieves a specific reminder by ID
+
+**Response**:
+- Status: 200 OK
+- Body: Same as schedule reminder response
+
+## 4. Recurring Task API
+
+### 4.1 Create Recurring Task Pattern
+**Endpoint**: `POST /api/recurring-patterns`
+**Description**: Creates a new recurring task pattern
+
+**Request Body**:
+```json
+{
+  "userId": "string",
+  "baseTaskTemplate": {
+    "description": "string",
+    "priority": "enum (low|medium|high)",
+    "tags": "array of strings"
+  },
+  "recurrenceRule": {
+    "type": "enum (daily|weekly|monthly|yearly)",
+    "interval": "integer",
+    "dayOfWeek": "array of enums (monday|tuesday|wednesday|thursday|friday|saturday|sunday, optional)",
+    "dayOfMonth": "integer (optional)",
+    "occurrenceCount": "integer (optional)",
+    "endDate": "timestamp (optional)"
+  }
+}
+```
+
+**Response**:
+- Status: 201 Created
+- Body:
+```json
+{
+  "id": "string",
+  "userId": "string",
+  "baseTaskTemplate": {
+    "description": "string",
+    "priority": "enum (low|medium|high)",
+    "tags": "array of strings"
+  },
+  "recurrenceRule": {
+    "type": "enum (daily|weekly|monthly|yearly)",
+    "interval": "integer",
+    "dayOfWeek": "array of enums (monday|tuesday|wednesday|thursday|friday|saturday|sunday, optional)",
+    "dayOfMonth": "integer (optional)",
+    "occurrenceCount": "integer (optional)",
+    "endDate": "timestamp (optional)"
+  },
+  "isActive": "boolean",
+  "nextOccurrenceDue": "timestamp",
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp"
+}
+```
+
+### 4.2 Get Recurring Pattern
+**Endpoint**: `GET /api/recurring-patterns/{patternId}`
+**Description**: Retrieves a specific recurring pattern by ID
+
+**Response**:
+- Status: 200 OK
+- Body: Same as create recurring pattern response
+
+## 5. Audit API
+
+### 5.1 Get Task Audit Trail
+**Endpoint**: `GET /api/audit/tasks/{taskId}`
+**Description**: Retrieves the audit trail for a specific task
+
+**Response**:
+- Status: 200 OK
+- Body:
+```json
+{
+  "entries": [
+    {
+      "id": "string",
+      "userId": "string",
+      "taskId": "string",
+      "action": "enum (created|updated|completed|deleted|reopened)",
+      "timestamp": "timestamp",
+      "previousState": "object (optional)",
+      "newState": "object (optional)",
+      "metadata": {
+        "source": "string",
+        "clientInfo": "object"
+      }
+    }
+  ]
+}
+```
+
+## 6. Real-Time Sync API
+
+### 6.1 WebSocket Connection Endpoint
+**Endpoint**: `ws://host/api/ws/sync?userId={userId}&token={authToken}`
+**Description**: Establishes a WebSocket connection for real-time updates
+
+**Message Types**:
+- TaskCreated: `{ "type": "taskCreated", "task": { ...task_object } }`
+- TaskUpdated: `{ "type": "taskUpdated", "task": { ...task_object } }`
+- TaskCompleted: `{ "type": "taskCompleted", "taskId": "string", "completedAt": "timestamp" }`
+- TaskDeleted: `{ "type": "taskDeleted", "taskId": "string" }`
+- ReminderTriggered: `{ "type": "reminderTriggered", "reminderId": "string", "taskId": "string" }`
+
+## 7. Event Contracts
+
+### 7.1 Task Created Event
+**Topic**: `task.created`
+**Payload**:
+```json
+{
+  "id": "string",
+  "userId": "string",
+  "description": "string",
+  "status": "enum (pending|in-progress|completed|cancelled)",
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp",
+  "dueDate": "timestamp (optional)",
+  "priority": "enum (low|medium|high)",
+  "tags": "array of strings",
+  "recurrenceRule": {
+    "type": "enum (daily|weekly|monthly|yearly)",
+    "interval": "integer",
+    "endDate": "timestamp (optional)"
+  },
+  "completedAt": "timestamp (optional)"
+}
+```
+
+### 7.2 Task Updated Event
+**Topic**: `task.updated`
+**Payload**:
+```json
+{
+  "id": "string",
+  "userId": "string",
+  "description": "string",
+  "status": "enum (pending|in-progress|completed|cancelled)",
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp",
+  "dueDate": "timestamp (optional)",
+  "priority": "enum (low|medium|high)",
+  "tags": "array of strings",
+  "recurrenceRule": {
+    "type": "enum (daily|weekly|monthly|yearly)",
+    "interval": "integer",
+    "endDate": "timestamp (optional)"
+  },
+  "completedAt": "timestamp (optional)"
+}
+```
+
+### 7.3 Task Completed Event
+**Topic**: `task.completed`
+**Payload**:
+```json
+{
+  "taskId": "string",
+  "userId": "string",
+  "completedAt": "timestamp",
+  "wasRecurring": "boolean"
+}
+```
+
+### 7.4 Reminder Scheduled Event
+**Topic**: `reminder.scheduled`
+**Payload**:
+```json
+{
+  "id": "string",
+  "taskId": "string",
+  "userId": "string",
+  "scheduledTime": "timestamp",
+  "deliveryMethod": "enum (email|push|sms)"
+}
+```
+
+### 7.5 Audit Event
+**Topic**: `audit.entry.created`
+**Payload**:
+```json
+{
+  "id": "string",
+  "userId": "string",
+  "taskId": "string",
+  "action": "enum (created|updated|completed|deleted|reopened)",
+  "timestamp": "timestamp",
+  "previousState": "object (optional)",
+  "newState": "object (optional)",
+  "metadata": {
+    "source": "string",
+    "clientInfo": "object"
+  }
+}
+```
